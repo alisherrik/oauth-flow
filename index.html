@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenIddict Deep Authorization Flow Simulator</title>
+<style>
+:root{
+  --bg:#070b14;--panel:#0e1627;--panel2:#111c31;--text:#e8eefc;--muted:#97a6c0;
+  --line:#253753;--brand:#74d4ff;--ok:#54e39a;--warn:#ffd36e;--bad:#ff7d7d;--purple:#b7a7ff;
+  --code:#08111f;--shadow:0 20px 60px rgba(0,0,0,.35);--r:22px;
+}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 10% 10%,#173059 0,#070b14 42%),var(--bg);color:var(--text);font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;overflow-x:hidden}
+header{padding:28px 34px 18px;display:flex;gap:18px;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(7,11,20,.65);backdrop-filter:blur(18px);position:sticky;top:0;z-index:20}
+h1{margin:0;font-size:26px;letter-spacing:-.03em}.sub{color:var(--muted);font-size:14px;margin-top:6px}.badge{border:1px solid rgba(116,212,255,.35);color:#c9f2ff;background:rgba(116,212,255,.08);padding:8px 12px;border-radius:999px;font-size:13px}
+.wrap{display:grid;grid-template-columns:320px minmax(620px,1fr) 390px;gap:18px;padding:18px;max-width:1650px;margin:0 auto}.card{background:linear-gradient(180deg,rgba(17,28,49,.92),rgba(11,18,32,.92));border:1px solid rgba(255,255,255,.08);border-radius:var(--r);box-shadow:var(--shadow)}
+.left{padding:14px;position:sticky;top:96px;height:calc(100vh - 116px);overflow:auto}.stage{min-height:calc(100vh - 132px);padding:18px;position:relative;overflow:hidden}.right{padding:14px;position:sticky;top:96px;height:calc(100vh - 116px);overflow:auto}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 16px}button{cursor:pointer;border:0;border-radius:14px;padding:11px 14px;background:#1b2b48;color:var(--text);font-weight:700;transition:.2s transform,.2s background}.primary{background:linear-gradient(135deg,#23a8ff,#8568ff)}button:hover{transform:translateY(-1px);background:#23395d}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.mini{font-size:12px;padding:7px 9px;border-radius:10px}
+.stepBtn{width:100%;text-align:left;margin:6px 0;padding:11px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}.stepBtn.active{outline:2px solid rgba(116,212,255,.55);background:rgba(116,212,255,.1)}.stepBtn.done .num{background:rgba(84,227,154,.2);color:var(--ok)}.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--muted);font-size:12px;font-weight:900}.stepTitle{font-size:13px;font-weight:800}.stepDesc{font-size:12px;color:var(--muted);line-height:1.35;margin-top:3px}
+.world{height:360px;position:relative;border-radius:20px;background:radial-gradient(circle at center,rgba(116,212,255,.1),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.07);overflow:hidden}.lane{position:absolute;width:170px;height:105px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:rgba(8,17,31,.78);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.lane .icon{font-size:25px}.lane b{font-size:14px}.lane span{font-size:12px;color:var(--muted);margin-top:4px}.client{left:28px;top:120px}.browser{left:248px;top:120px}.api{right:248px;top:120px}.hatchery{right:28px;top:120px}.db{right:250px;top:18px}.resource{right:250px;bottom:18px}.wire{position:absolute;height:2px;background:rgba(151,166,192,.35);top:172px}.w1{left:198px;width:50px}.w2{left:418px;right:418px}.w3{right:198px;width:50px}.packet{position:absolute;top:158px;left:30px;min-width:96px;padding:8px 10px;border-radius:999px;background:linear-gradient(135deg,var(--brand),var(--purple));color:#04101d;font-weight:900;font-size:12px;box-shadow:0 0 28px rgba(116,212,255,.45);opacity:0;z-index:5}.packet.run{animation:travel 2.2s cubic-bezier(.25,.7,.2,1) forwards}@keyframes travel{0%{opacity:0;transform:translateX(0) scale(.8)}8%{opacity:1}85%{opacity:1}100%{opacity:1;transform:translateX(var(--tx)) scale(1)}}
+.pipeline{margin-top:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.pipe{min-height:98px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);border-radius:16px;padding:10px;position:relative;overflow:hidden}.pipe.active{outline:2px solid rgba(255,211,110,.55);background:rgba(255,211,110,.09)}.pipe.ok{outline:2px solid rgba(84,227,154,.35)}.pipe.bad{outline:2px solid rgba(255,125,125,.35)}.pipe b{font-size:13px}.pipe p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.35}.spark{position:absolute;inset:auto 10px 10px auto;color:var(--ok);font-weight:900;opacity:0}.pipe.ok .spark{opacity:1}.pipe.active:before{content:"";position:absolute;inset:-80px;background:conic-gradient(from 0deg,transparent,rgba(116,212,255,.14),transparent 35%);animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.pipe>*{position:relative}
+.detail{margin-top:18px;display:grid;grid-template-columns:1.05fr .95fr;gap:14px}.explain{padding:18px}.explain h2{margin:0 0 6px;font-size:22px}.explain p{color:#c6d2e8;line-height:1.55}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{font-size:12px;border:1px solid rgba(255,255,255,.1);padding:7px 9px;border-radius:999px;background:rgba(255,255,255,.045);color:#cfe0ff}.codecard{overflow:hidden}.tabs{display:flex;gap:6px;padding:10px;background:rgba(255,255,255,.035);border-bottom:1px solid rgba(255,255,255,.07)}.tab{font-size:12px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.06)}.tab.active{background:rgba(116,212,255,.16);color:#d9f8ff}pre{margin:0;padding:18px;background:var(--code);color:#d6e6ff;font-size:12.5px;line-height:1.45;white-space:pre-wrap;min-height:285px;max-height:420px;overflow:auto}.hl{color:#ffd36e}.oktxt{color:#6ff0aa}.badtxt{color:#ff9494}.bluetxt{color:#74d4ff}
+.roleGrid{display:grid;gap:9px}.role{border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px;background:rgba(255,255,255,.035)}.role.active{outline:2px solid rgba(116,212,255,.45);background:rgba(116,212,255,.08)}.role b{font-size:13px}.role p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.35}.kv{display:grid;grid-template-columns:110px 1fr;gap:8px;margin:8px 0;font-size:12px}.key{color:var(--muted)}.value{color:#e8eefc}.scenario{margin-top:12px;padding:12px;border:1px dashed rgba(255,255,255,.18);border-radius:16px;background:rgba(0,0,0,.14)}
+.console{margin-top:12px;background:#050b14;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#b9c9e6;min-height:130px}.log{margin:4px 0}.log:before{content:'› ';color:var(--brand)}
+@media(max-width:1200px){.wrap{grid-template-columns:1fr}.left,.right{position:static;height:auto}.detail{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,1fr)}.world{height:560px}.lane{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;margin:14px auto}.wire{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>OpenIddict Authorization Code Flow — Deep Interactive Simulator</h1><div class="sub">Click each step to see packet movement, OAuth role, internal OpenIddict checks, and the exact HTTP/code shape.</div></div>
+  <div class="badge">Benevia API + Hatchery Login + PKCE</div>
+</header>
+<div class="wrap">
+  <aside class="left card">
+    <div class="controls"><button class="primary" id="play">▶ Play Flow</button><button id="prev">←</button><button id="next">→</button><button id="reset">Reset</button></div>
+    <div id="steps"></div>
+  </aside>
+  <main class="stage card">
+    <div class="world" id="world">
+      <div class="lane client"><div class="icon">🧩</div><b>Client App</b><span>ChatGPT App / MCP Client</span></div>
+      <div class="lane browser"><div class="icon">🌐</div><b>Browser</b><span>User agent + cookies</span></div>
+      <div class="lane api"><div class="icon">🛡️</div><b>Benevia API</b><span>OpenIddict Server</span></div>
+      <div class="lane hatchery"><div class="icon">🏭</div><b>Hatchery UI</b><span>Login + Consent</span></div>
+      <div class="lane db"><div class="icon">🗄️</div><b>Stores</b><span>Clients, scopes, grants</span></div>
+      <div class="lane resource"><div class="icon">📦</div><b>Resource API</b><span>OData / MCP tools</span></div>
+      <div class="wire w1"></div><div class="wire w2"></div><div class="wire w3"></div>
+      <div class="packet" id="packet">Request</div>
+    </div>
+    <div class="pipeline" id="pipeline"></div>
+    <div class="detail">
+      <section class="explain card"><h2 id="title"></h2><p id="explanation"></p><div class="chips" id="chips"></div><div class="console" id="console"></div></section>
+      <section class="codecard card"><div class="tabs"><span class="tab active">HTTP / Code</span><span class="tab">What OpenIddict checks</span></div><pre id="code"></pre></section>
+    </div>
+  </main>
+  <aside class="right card">
+    <h3 style="margin:4px 0 10px">OAuth Roles in this flow</h3>
+    <div class="roleGrid" id="roles"></div>
+    <div class="scenario">
+      <b>Key idea</b>
+      <p style="color:var(--muted);font-size:13px;line-height:1.45">The most important page is <b>/connect/authorize</b>. It does not immediately create tokens. It validates the request, makes sure the user is logged in, asks consent if needed, and only then creates a temporary authorization code.</p>
+    </div>
+  </aside>
+</div>
+<script>
+const roles = [
+  ['resource-owner','Resource Owner','The real user who owns the Benevia data. Example: Alisher.'],
+  ['client','Client','The external app asking for access. Example: ChatGPT App / MCP Client.'],
+  ['authorization-server','Authorization Server','OpenIddict inside Benevia API. It issues authorization codes and tokens.'],
+  ['resource-server','Resource Server','Benevia API endpoints that require Bearer access tokens.'],
+  ['user-agent','User Agent','Browser that carries redirects and auth cookies.'],
+  ['login-consent','Login / Consent UI','Hatchery screens for signing in and approving scopes.']
+];
+const steps = [
+{t:'User clicks Connect',d:'Client starts OAuth connection.',role:'client',from:'client',to:'api',packet:'Discovery',pipes:['Discovery'],chips:['Client','Metadata','No user yet'],logs:['Connect button clicked','Client needs OAuth metadata before redirecting'],code:`// UI action
+onConnectClick() {
+  // Client does NOT know endpoints yet.
+  startDiscovery();
+}`,
+exp:'The client cannot just guess the OAuth URLs. First it asks the Authorization Server for metadata. No login, no consent, and no token happens here yet.'},
+{t:'Discovery endpoint',d:'Client reads OAuth metadata.',role:'authorization-server',from:'client',to:'api',packet:'GET metadata',pipes:['Receive discovery','Return endpoints'],chips:['/.well-known','authorization_endpoint','token_endpoint'],logs:['GET /.well-known/openid-configuration','OpenIddict returns endpoint URLs and supported scopes'],code:`GET /.well-known/openid-configuration
+
+200 OK
+{
+  "authorization_endpoint": "https://api.benevia.com/connect/authorize",
+  "token_endpoint": "https://api.benevia.com/connect/token",
+  "revocation_endpoint": "https://api.benevia.com/connect/revoke",
+  "scopes_supported": ["benevia.read", "benevia.write", "offline_access"]
+}`,
+exp:'OpenIddict exposes standard discovery metadata. The client learns where to send the browser for authorization and where to later exchange the code for tokens.'},
+{t:'Build authorize URL with PKCE',d:'Client creates state, code_verifier, code_challenge.',role:'client',from:'client',to:'browser',packet:'Redirect URL',pipes:['Generate state','Generate verifier','Hash challenge','Redirect browser'],chips:['state','code_verifier','code_challenge S256'],logs:['Generate random state for CSRF protection','Generate PKCE code_verifier','Create code_challenge = BASE64URL(SHA256(code_verifier))'],code:`const state = randomString();
+const codeVerifier = randomString(64);
+const codeChallenge = base64Url(sha256(codeVerifier));
+
+location.href = 
+  "https://api.benevia.com/connect/authorize" +
+  "?response_type=code" +
+  "&client_id=mcp-client" +
+  "&redirect_uri=https://chatgpt.com/oauth/callback" +
+  "&scope=benevia.read offline_access" +
+  "&state=" + state +
+  "&code_challenge=" + codeChallenge +
+  "&code_challenge_method=S256";`,
+exp:'PKCE protects the code exchange. The browser only sends the code_challenge. The secret code_verifier stays inside the client and will be used later at /connect/token.'},
+{t:'/connect/authorize receives request',d:'OpenIddict parses and validates query parameters.',role:'authorization-server',from:'browser',to:'api',packet:'Authorize',pipes:['Parse request','Validate response_type','Find client','Check redirect_uri','Check scopes','Check PKCE'],chips:['response_type=code','client_id','redirect_uri','scope','PKCE'],logs:['OpenIddict receives authorization request','Validate response_type is code','Load client application by client_id','Ensure redirect_uri exactly matches registered redirect URI','Validate requested scopes','Validate code_challenge and method'],code:`GET /connect/authorize
+  ?response_type=code
+  &client_id=mcp-client
+  &redirect_uri=https://chatgpt.com/oauth/callback
+  &scope=benevia.read offline_access
+  &state=xyz123
+  &code_challenge=abc123
+  &code_challenge_method=S256
+
+Internal checks:
+✓ response_type == code
+✓ client_id exists
+✓ redirect_uri is registered for this client
+✓ scopes are allowed
+✓ code_challenge_method == S256`,
+exp:'This is the first important internal pipeline. OpenIddict must reject bad clients, wrong redirect_uri values, unsupported scopes, and invalid PKCE before continuing.'},
+{t:'Check browser authentication cookie',d:'API asks: do we already know this user?',role:'user-agent',from:'api',to:'browser',packet:'Cookie?',pipes:['Read cookie','Validate ticket','Build ClaimsPrincipal'],chips:['Auth cookie','ClaimsPrincipal','Not authenticated path'],logs:['OpenIddict checks ASP.NET authentication result','No valid Benevia/Hatchery cookie found','Authorization cannot continue without user identity'],code:`// Conceptual server logic inside authorize handling
+var result = await HttpContext.AuthenticateAsync("BeneviaCookie");
+
+if (!result.Succeeded) {
+    return Challenge(
+        authenticationSchemes: "BeneviaCookie",
+        properties: new AuthenticationProperties {
+            RedirectUri = originalAuthorizeUrl
+        });
+}
+
+// Current result in this scenario:
+// ❌ No authentication cookie found`,
+exp:'Authorization Code flow is user-based. If the browser has no valid login cookie, OpenIddict cannot know which Resource Owner is approving access.'},
+{t:'Redirect to Hatchery sign-in',d:'User is sent to login UI with returnUrl.',role:'login-consent',from:'api',to:'hatchery',packet:'302 Login',pipes:['Create challenge','Preserve original URL','Redirect to login'],chips:['302','returnUrl','Hatchery Sign-In'],logs:['API returns 302 redirect','Original /connect/authorize URL is preserved in returnUrl'],code:`302 Found
+Location: https://hatchery.benevia.com/sign-in
+  ?returnUrl=https%3A%2F%2Fapi.benevia.com%2Fconnect%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dmcp-client...
+
+Why returnUrl matters:
+After login, Hatchery must continue the exact same authorize request.`,
+exp:'The login page is not the OAuth server itself. It is the UI that authenticates the user, then returns the browser back to the original authorization request.'},
+{t:'User signs in',d:'Hatchery verifies credentials and creates auth cookie.',role:'resource-owner',from:'hatchery',to:'browser',packet:'Set-Cookie',pipes:['Validate username','Validate password / 2FA','Create auth ticket','Set cookie'],chips:['User identity','Cookie','Claims'],logs:['User enters credentials','Hatchery validates user','Server creates encrypted authentication cookie','Browser stores cookie for Benevia/Hatchery domain'],code:`POST /sign-in
+Content-Type: application/x-www-form-urlencoded
+
+email=alisher@example.com&password=********
+
+302 Found
+Set-Cookie: BeneviaAuth=encrypted-ticket; HttpOnly; Secure; SameSite=Lax
+Location: <original_authorize_url>
+
+Cookie contains/points to:
+- user id
+- tenant/company context if needed
+- claims/roles
+- expiration`,
+exp:'After successful login, the browser has an authentication cookie. The next time it calls /connect/authorize, the API can create a ClaimsPrincipal for the user.'},
+{t:'Return to /connect/authorize',d:'Same authorize request runs again, now with cookie.',role:'authorization-server',from:'browser',to:'api',packet:'Authorize + Cookie',pipes:['Parse again','Validate client again','Read cookie','Create user principal'],chips:['Same URL','Cookie present','Authenticated'],logs:['Browser returns to original /connect/authorize','OpenIddict validates request again','Authentication cookie is valid','User principal is available'],code:`GET /connect/authorize?...same query...
+Cookie: BeneviaAuth=encrypted-ticket
+
+Internal result:
+✓ request parameters still valid
+✓ cookie valid
+✓ user authenticated
+✓ ClaimsPrincipal created
+
+User:
+sub = "user-123"
+name = "Alisher"`,
+exp:'The same authorization endpoint is entered a second time. This time the authentication check passes, so OpenIddict can move to consent/authorization decision.'},
+{t:'Consent decision',d:'OpenIddict/Hatchery checks whether approval is required.',role:'login-consent',from:'api',to:'hatchery',packet:'Consent?',pipes:['Check app consent type','Check existing grants','Compare scopes','Need UI?'],chips:['Consent type','Existing authorization','Requested scopes'],logs:['Find client consent requirements','Check if user already approved this client and scopes','No existing grant or consent required','Redirect to consent UI'],code:`Decision logic example:
+
+client = await FindByClientIdAsync("mcp-client");
+existingGrant = await FindAuthorizationAsync(
+  user: "user-123",
+  client: "mcp-client",
+  scopes: ["benevia.read", "offline_access"]
+);
+
+if (client.ConsentType == "Explicit" && existingGrant == null) {
+    redirectToConsentPage(returnUrl: originalAuthorizeUrl);
+}
+
+Result:
+➡ Need consent screen`,
+exp:'Consent is separate from login. Login proves who the user is. Consent proves that this user allows this client to access specific scopes.'},
+{t:'User approves scopes',d:'Consent UI shows exact permissions and returns decision.',role:'resource-owner',from:'hatchery',to:'api',packet:'Approve',pipes:['Show app name','Show scopes','User clicks Approve','Return decision'],chips:['benevia.read','offline_access','approve'],logs:['Consent page displays requested scopes','User clicks Approve','Browser redirects back with consent result'],code:`Consent screen:
+
+Client: MCP Client / ChatGPT App
+Requests:
+✓ benevia.read       Read Benevia data
+✓ offline_access    Allow refresh token
+
+User clicks: Approve
+
+302 Found
+Location: https://api.benevia.com/connect/authorize
+  ?...original params...
+  &benevia_consent=approve`,
+exp:'The consent result is sent back to the authorization endpoint. In a production design, the decision should be protected against tampering, usually by server-side state or secure validation.'},
+{t:'Authorize final validation',d:'OpenIddict validates everything one more time before creating code.',role:'authorization-server',from:'browser',to:'api',packet:'Final authorize',pipes:['Validate user','Validate client','Validate redirect_uri','Validate scopes','Validate PKCE','Validate consent'],chips:['All checks pass','Security gate','No token yet'],logs:['User is authenticated','Client and redirect_uri are valid','Scopes are allowed','PKCE challenge exists','Consent is approved','Ready to create authorization code'],code:`Final authorization checklist:
+
+✓ User authenticated
+✓ Client application exists
+✓ Redirect URI matches registered URI
+✓ Requested scopes are allowed
+✓ PKCE code_challenge is present
+✓ Consent was approved
+
+Important:
+No access token is returned from /connect/authorize.
+Only an authorization code is created.`,
+exp:'This is the security gate. If any check fails, OpenIddict must not issue a code. If all checks pass, it creates a short-lived authorization code.'},
+{t:'Generate authorization code',d:'Server creates short-lived code bound to client, user, scopes and PKCE challenge.',role:'authorization-server',from:'api',to:'browser',packet:'Auth Code',pipes:['Create authorization','Create code ticket','Store/reference code','Redirect back'],chips:['Short-lived','Bound to client','Bound to PKCE'],logs:['Create authorization record or ticket','Bind code to client_id, redirect_uri, scopes, user, code_challenge','Redirect browser to client callback with code and state'],code:`Authorization code payload concept:
+{
+  "sub": "user-123",
+  "client_id": "mcp-client",
+  "redirect_uri": "https://chatgpt.com/oauth/callback",
+  "scopes": ["benevia.read", "offline_access"],
+  "code_challenge": "abc123",
+  "code_challenge_method": "S256",
+  "expires_at": "now + few minutes"
+}
+
+302 Found
+Location: https://chatgpt.com/oauth/callback
+  ?code=SplxlOBeZQQYbYS6WxSbIA
+  &state=xyz123`,
+exp:'The authorization code is only a temporary proof. It cannot call APIs. It must be exchanged at /connect/token together with the original PKCE code_verifier.'},
+{t:'Client validates state',d:'Client receives callback and checks state before using code.',role:'client',from:'browser',to:'client',packet:'Callback',pipes:['Receive callback','Compare state','Extract code'],chips:['state check','CSRF protection','code received'],logs:['Browser lands on client redirect_uri','Client compares returned state with stored state','State matches, code can be exchanged'],code:`GET /oauth/callback
+  ?code=SplxlOBeZQQYbYS6WxSbIA
+  &state=xyz123
+
+Client logic:
+if (returnedState !== storedState) {
+  throw new Error("Possible CSRF attack");
+}
+
+const code = query.code;`,
+exp:'The state value protects the client from accepting a callback that it did not start. This happens before the token request.'},
+{t:'POST /connect/token',d:'Client exchanges code + code_verifier for tokens.',role:'authorization-server',from:'client',to:'api',packet:'Token request',pipes:['Receive code','Find code ticket','Validate client','Verify PKCE','Consume code'],chips:['authorization_code','code_verifier','one-time code'],logs:['Client sends token request directly to API','OpenIddict loads authorization code ticket','PKCE verifier is hashed and compared to stored challenge','Authorization code is consumed so it cannot be reused'],code:`POST /connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&client_id=mcp-client
+&code=SplxlOBeZQQYbYS6WxSbIA
+&redirect_uri=https://chatgpt.com/oauth/callback
+&code_verifier=original-secret-verifier
+
+PKCE check:
+BASE64URL(SHA256(code_verifier)) == stored_code_challenge
+
+✓ Match`,
+exp:'This is where PKCE proves that the same client that started the flow is exchanging the code. If an attacker steals only the code, they still do not have the code_verifier.'},
+{t:'Create access + refresh token',d:'OpenIddict creates tokens from validated authorization.',role:'authorization-server',from:'api',to:'client',packet:'Tokens',pipes:['Build claims','Set scopes','Create access token','Create refresh token','Return JSON'],chips:['access_token','refresh_token','offline_access'],logs:['OpenIddict builds claims principal for token','Scopes determine permissions','Access token is returned','Refresh token returned because offline_access was approved'],code:`200 OK
+{
+  "token_type": "Bearer",
+  "access_token": "eyJhbGciOi...",
+  "expires_in": 3600,
+  "refresh_token": "CfDJ8...",
+  "scope": "benevia.read offline_access"
+}
+
+Access token contains/represents:
+- subject/user
+- audience/resource
+- scopes
+- expiration
+- issuer`,
+exp:'Now the client finally has a Bearer access token. The refresh token exists only because offline_access was requested and approved.'},
+{t:'Call protected API / MCP tools',d:'Client uses Bearer token to access Benevia resources.',role:'resource-server',from:'client',to:'resource',packet:'Bearer API',pipes:['Read Authorization header','Validate token','Check expiration','Check scope','Run endpoint'],chips:['Bearer','scope authorization','Resource Server'],logs:['Client calls Benevia API with Authorization header','API validates token signature/introspection','Endpoint checks required scope','Request is allowed'],code:`GET /odata/Customers
+Authorization: Bearer eyJhbGciOi...
+
+Resource server checks:
+✓ token valid
+✓ token not expired
+✓ issuer/audience valid
+✓ scope includes benevia.read
+
+200 OK
+[
+  { "id": 1, "name": "Customer A" }
+]`,
+exp:'The Resource Server does not ask for the user password. It trusts the Authorization Server token and checks that the token has the required scope.'}
+];
+const pipelineNames=['Parse request','Validate client','Authentication','Consent','Issue result'];
+let idx=0, timer=null;
+function el(id){return document.getElementById(id)}
+function renderSteps(){el('steps').innerHTML=steps.map((s,i)=>`<button class="stepBtn ${i===idx?'active':''} ${i<idx?'done':''}" onclick="go(${i})"><span class="num">${i+1}</span><span><span class="stepTitle">${s.t}</span><span class="stepDesc">${s.d}</span></span></button>`).join('')}
+function renderRoles(active){el('roles').innerHTML=roles.map(r=>`<div class="role ${r[0]===active?'active':''}"><b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}
+function renderPipeline(s){const list = s.pipes || [];
+ el('pipeline').innerHTML = list.map((p,i)=>`<div class="pipe ${i===list.length-1?'active ok':'ok'}"><b>${p}</b><p>${pipeText(p)}</p><span class="spark">✓</span></div>`).join('')}
+function pipeText(p){const map={
+'Discovery':'Expose standard OAuth/OIDC metadata.','Receive discovery':'Request hits metadata endpoint.','Return endpoints':'Client receives URLs and scopes.','Generate state':'Random value for CSRF protection.','Generate verifier':'Secret PKCE verifier kept by client.','Hash challenge':'S256 challenge sent in URL.','Redirect browser':'User agent is moved to authorize URL.','Parse request':'Read query string and normalize request.','Validate response_type':'Only authorization code is accepted here.','Find client':'Load registered OAuth application.','Check redirect_uri':'Must exactly match registered callback.','Check scopes':'Requested permissions must be allowed.','Check PKCE':'Challenge and method must be valid.','Read cookie':'Try to authenticate browser session.','Validate ticket':'Decrypt and validate auth ticket.','Build ClaimsPrincipal':'Create user identity for request.','Create challenge':'Ask login handler to authenticate user.','Preserve original URL':'Keep authorize request for after login.','Redirect to login':'Send browser to Hatchery sign-in.','Validate username':'Check account exists.','Validate password / 2FA':'Verify credentials and optional 2FA.','Create auth ticket':'Create authenticated session data.','Set cookie':'Browser stores secure auth cookie.','Parse again':'Authorize endpoint runs again after login.','Validate client again':'Security checks are repeated.','Create user principal':'User is now known.','Check app consent type':'Determine if approval is required.','Check existing grants':'Look for previous approval.','Compare scopes':'New scopes may need new consent.','Need UI?':'Redirect if explicit consent required.','Show app name':'Tell user which app asks access.','Show scopes':'Show requested permissions.','User clicks Approve':'Resource owner grants access.','Return decision':'Send approval result back.','Validate user':'Ensure authenticated principal exists.','Validate client':'Client is still valid.','Validate redirect_uri':'Prevent redirect attacks.','Validate PKCE':'Ensure challenge is usable.','Validate consent':'Approval is present.','Create authorization':'Create grant/authorization record.','Create code ticket':'Build temporary authorization code data.','Store/reference code':'Persist or protect code.','Redirect back':'Return code to client callback.','Receive callback':'Client receives code and state.','Compare state':'Must equal original state.','Extract code':'Save code for token request.','Receive code':'Token endpoint receives exchange request.','Find code ticket':'Load and validate authorization code.','Verify PKCE':'Hash verifier and compare challenge.','Consume code':'Prevent replay.','Build claims':'Prepare token subject and claims.','Set scopes':'Attach approved scopes.','Create access token':'Token for API calls.','Create refresh token':'Longer-lived token for renewal.','Return JSON':'Return tokens to client.','Read Authorization header':'Extract Bearer token.','Validate token':'Verify signature/introspection.','Check expiration':'Reject expired token.','Check scope':'Endpoint permission check.','Run endpoint':'Return protected data.'}; return map[p]||'Internal processing step.'}
+function coords(from,to){const map={client:0,browser:220,api:680,hatchery:900,resource:680};return (map[to]??680)-(map[from]??0)}
+function animate(s){const p=el('packet');p.classList.remove('run');p.textContent=s.packet;p.style.left = ({client: '35px', browser:'255px', api:'720px', hatchery:'950px', resource:'720px'}[s.from]||'35px');p.style.top = (s.to==='resource'||s.from==='resource')?'290px':'158px';p.style.setProperty('--tx', coords(s.from,s.to)+'px');void p.offsetWidth;p.classList.add('run')}
+function render(){const s=steps[idx];renderSteps();renderRoles(s.role);renderPipeline(s);el('title').textContent=(idx+1)+'. '+s.t;el('explanation').textContent=s.exp;el('chips').innerHTML=s.chips.map(c=>`<span class="chip">${c}</span>`).join('');el('code').innerHTML=s.code.replaceAll('✓','<span class="oktxt">✓</span>').replaceAll('❌','<span class="badtxt">❌</span>').replaceAll('➡','<span class="bluetxt">➡</span>');el('console').innerHTML=s.logs.map(l=>`<div class="log">${l}</div>`).join('');animate(s);el('prev').disabled=idx===0;el('next').disabled=idx===steps.length-1}
+function go(i){idx=i;render()} function next(){if(idx<steps.length-1){idx++;render()}else stop()} function prev(){if(idx>0){idx--;render()}} function stop(){clearInterval(timer);timer=null;el('play').textContent='▶ Play Flow'}
+el('next').onclick=next;el('prev').onclick=prev;el('reset').onclick=()=>{stop();idx=0;render()};el('play').onclick=()=>{if(timer){stop();return} el('play').textContent='⏸ Pause';timer=setInterval(next,3600)};
+render();
+</script>
+</body>
+</html>
